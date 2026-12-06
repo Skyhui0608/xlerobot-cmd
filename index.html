@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XLeRobot 指令小幫手 · 第 1 堂</title>
+<style>
+  :root {
+    --bg: #FBF6EC; --paper: #FFFFFF; --soft: #F1E7D3; --blue: #2F5D8C; --red: #E8553D;
+    --green: #3E7A4C; --greenbg: #D6EAD9; --ink: #2B2B2B; --muted: #6B6358; --line: #CDBFA6;
+    --redbg: #F8D3CB; --yellow: #FFF2A8;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 20px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", Arial, sans-serif;
+    line-height: 1.5;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(205,191,166,.35) 39px 40px);
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-family: "DFKai-SB", "BiauKai", Georgia, serif; color: var(--blue); font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { color: var(--blue); font-size: 1.5rem; margin: 0 0 12px; }
+  .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 18px; }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }
+  .how div { background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 1.1rem; font-weight: bold; }
+  .how b { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--red); color: #fff; margin-right: 8px; }
+  .card { background: var(--paper); border: 2px solid var(--ink); border-radius: 16px; padding: 20px 22px; margin-bottom: 22px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+  .arm { border-radius: 14px; padding: 14px 16px; }
+  .arm.follower { background: #DCE6F0; }
+  .arm.leader { background: var(--greenbg); }
+  .arm h3 { margin: 0 0 8px; font-size: 1.3rem; }
+  label { display: block; font-weight: bold; font-size: 1.1rem; margin: 10px 0 4px; }
+  .hint { font-weight: normal; color: var(--muted); font-size: .95rem; }
+  input, select {
+    width: 100%; font-size: 1.35rem; padding: 10px 14px; border: 3px solid var(--line); border-radius: 12px;
+    font-family: Consolas, "Courier New", monospace; background: #FFFDF7; color: var(--ink);
+  }
+  input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(47,93,140,.2); }
+  input.bad { border-color: var(--red); background: var(--redbg); }
+  input.ok { border-color: var(--green); }
+  .err { color: var(--red); font-size: 1rem; min-height: 1.4em; font-weight: bold; }
+  .row3 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .step { background: var(--paper); border: 2px solid var(--blue); border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; }
+  .step-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .num { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 1.5rem; font-weight: bold; font-family: Georgia, serif; flex: none; }
+  .step h3 { margin: 0; font-size: 1.4rem; flex: 1; }
+  .tag { font-size: .95rem; padding: 4px 12px; border-radius: 999px; background: var(--greenbg); color: var(--green); font-weight: bold; }
+  .tag.change { background: var(--redbg); color: var(--red); }
+  pre {
+    margin: 12px 0 10px; padding: 14px 16px; background: #1E2430; color: #F4F1EA; border-radius: 12px;
+    font-family: Consolas, "Courier New", monospace; font-size: 1.15rem; line-height: 1.55;
+    white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere;
+  }
+  pre mark { white-space: nowrap; background: var(--yellow); color: #B3261E; font-weight: bold; padding: 0 3px; border-radius: 4px; }
+  pre .missing { white-space: nowrap; background: var(--red); color: #fff; padding: 0 6px; border-radius: 4px; }
+  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 1.25rem; font-weight: bold; border: none; border-radius: 12px;
+    padding: 12px 26px; cursor: pointer; background: var(--red); color: #fff; box-shadow: 0 4px 0 #A8352A;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #A8352A; }
+  button:disabled { background: #B9AFA2; box-shadow: none; cursor: not-allowed; }
+  button.done { background: var(--green); box-shadow: 0 4px 0 #2B5736; }
+  button.ghost { background: var(--soft); color: var(--ink); box-shadow: 0 4px 0 var(--line); font-size: 1.05rem; padding: 10px 18px; }
+  .note { color: var(--muted); font-size: 1.05rem; margin: 4px 0 0; }
+  .note.warn { color: var(--red); font-weight: bold; }
+  .need { color: var(--red); font-weight: bold; font-size: 1.05rem; }
+  details { background: var(--paper); border: 2px dashed var(--line); border-radius: 14px; padding: 12px 18px; margin-bottom: 18px; }
+  summary { font-size: 1.2rem; font-weight: bold; cursor: pointer; color: var(--blue); }
+  .trouble li { margin-bottom: 8px; font-size: 1.05rem; }
+  footer { color: var(--muted); font-size: .95rem; text-align: center; margin-top: 30px; }
+  @media (max-width: 760px) {
+    html { font-size: 17px; }
+    .fields, .how { grid-template-columns: 1fr; }
+    .row3 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>XLeRobot 指令小幫手</h1>
+  <p class="lead">第 1 堂 · 填好你們這一組的資料，指令會自動砌好，按「複製」就可以。</p>
+
+  <div class="how">
+    <div><b>1</b>填好下面的格子</div>
+    <div><b>2</b>按指令旁邊的「複製」</div>
+    <div><b>3</b>去 GUI「終端輸出」<br>Ctrl + V 貼上，按「送出」</div>
+  </div>
+
+  <section class="card" aria-labelledby="data-title">
+    <h2 id="data-title">我們這一組的資料</h2>
+    <div class="fields">
+      <div class="arm follower">
+        <h3>跟隨臂（Follower，夾東西）</h3>
+        <label for="fid">ID <span class="hint">手臂側面貼紙，例如 R12254520</span></label>
+        <input id="fid" autocomplete="off" spellcheck="false" placeholder="R12…">
+        <div class="err" id="fid-err"></div>
+        <label for="fcom">COM <span class="hint">第 1 步找到的，打數字就可以，例如 7</span></label>
+        <input id="fcom" autocomplete="off" spellcheck="false" placeholder="COM7">
+        <div class="err" id="fcom-err"></div>
+      </div>
+      <div class="arm leader">
+        <h3>示教臂（Leader，用手移動）</h3>
+        <label for="lid">ID <span class="hint">手臂側面貼紙，例如 R07260446</span></label>
+        <input id="lid" autocomplete="off" spellcheck="false" placeholder="R07…">
+        <div class="err" id="lid-err"></div>
+        <label for="lcom">COM <span class="hint">例如 4</span></label>
+        <input id="lcom" autocomplete="off" spellcheck="false" placeholder="COM4">
+        <div class="err" id="lcom-err"></div>
+      </div>
+    </div>
+    <label for="group">組名 <span class="hint">只可以用英文細楷和數字，例如 group3</span></label>
+    <input id="group" autocomplete="off" spellcheck="false" placeholder="group1" style="max-width: 420px">
+    <div class="err" id="group-err"></div>
+    <div class="actions" style="margin-top:6px">
+      <button class="ghost" id="clear" type="button">全部清除</button>
+      <span class="note">資料只會儲存在這部電腦的瀏覽器，不會上載。</span>
+    </div>
+  </section>
+
+  <div id="steps"></div>
+
+  <details>
+    <summary>錄製設定（第 5、6 步，一般不用改）</summary>
+    <div class="row3" style="margin-top:12px">
+      <div><label for="task">任務</label>
+        <select id="task"><option value="sort-blocks">顏色分類 sort-blocks</option><option value="build-tower">砌高塔 build-tower</option></select></div>
+      <div><label for="eps">錄幾多次</label><input id="eps" type="number" min="1" max="10" value="2"></div>
+      <div><label for="secs">每次幾多秒</label><input id="secs" type="number" min="5" max="120" value="20"></div>
+      <div><label for="reset">中間休息秒數</label><input id="reset" type="number" min="0" max="60" value="10"></div>
+    </div>
+    <div class="row3">
+      <div><label for="ver">數據集編號 <span class="hint">出現 already exists 就加 1</span></label><input id="ver" type="number" min="1" max="99" value="1"></div>
+      <div><label for="ep">重播第幾次 <span class="hint">0 = 第 1 次</span></label><input id="ep" type="number" min="0" max="9" value="0"></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>老師用：加鏡頭的錄製指令（第 4 堂收集數據）</summary>
+    <div class="row3" style="margin-top:12px">
+      <div><label for="cam">鏡頭編號</label><input id="cam" type="number" min="0" max="9" value="1"></div>
+    </div>
+    <div id="teacher"></div>
+  </details>
+
+  <details>
+    <summary>出錯怎麼辦？</summary>
+    <ul class="trouble">
+      <li><b>could not open port / Access is denied：</b>COM 打錯，或者另一個程式用緊手臂。先按 GUI 紅色「停止」，檢查 COM 再試。</li>
+      <li><b>手臂動得很奇怪：</b>ID 可能打錯了，用了另一支手臂的校準。檢查貼紙上的 ID。</li>
+      <li><b>already exists：</b>打開「錄製設定」，把「數據集編號」加 1，再複製第 5、6 步。</li>
+      <li><b>程式問 press ENTER：</b>GUI 指令格留空，直接按「送出」。</li>
+      <li><b>有怪聲、很熱或撞到東西：</b>立即按「停止」，關手臂電源，舉手找老師。</li>
+    </ul>
+  </details>
+
+  <footer>XLeRobot 小學課程 · 指令小幫手</footer>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KEYS = ["fid", "fcom", "lid", "lcom", "group", "task", "eps", "secs", "reset", "ver", "ep", "cam"];
+  const STORE = "xlerobot-cmd-l1";
+
+  const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+  KEYS.forEach((k) => { if (saved[k] !== undefined) $(k).value = saved[k]; });
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function normCom(v) {
+    v = v.trim().replace(/\s+/g, "");
+    if (/^\d+$/.test(v)) return "COM" + v;
+    if (/^com\d+$/i.test(v)) return v.toUpperCase();
+    return v;
+  }
+  function checkCom(v) {
+    if (!v) return "";
+    if (/^COM\d+$/.test(v) || /^\/dev\/\S+$/.test(v)) return "";
+    return "COM 要像 COM7（或者只打數字 7）";
+  }
+  function checkId(v) {
+    if (!v) return "";
+    if (/\s/.test(v)) return "ID 裏面不可以有空格";
+    if (!/^[A-Za-z0-9_-]+$/.test(v)) return "ID 只可以有英文字母和數字";
+    return "";
+  }
+  function checkGroup(v) {
+    if (!v) return "";
+    if (!/^[a-z0-9]+$/.test(v)) return "組名只可以用英文細楷和數字";
+    return "";
+  }
+
+  function read() {
+    const d = {
+      fid: $("fid").value.trim(), lid: $("lid").value.trim(),
+      fcom: normCom($("fcom").value), lcom: normCom($("lcom").value),
+      group: $("group").value.trim(),
+      task: $("task").value, eps: +$("eps").value || 2, secs: +$("secs").value || 20,
+      reset: $("reset").value === "" ? 10 : +$("reset").value, ver: +$("ver").value || 1,
+      ep: +$("ep").value || 0, cam: $("cam").value === "" ? 1 : +$("cam").value,
+    };
+    d.errs = { fid: checkId(d.fid), lid: checkId(d.lid), fcom: checkCom(d.fcom), lcom: checkCom(d.lcom), group: checkGroup(d.group) };
+    d.dataset = `local/${d.group || "group1"}_blocks${d.ver > 1 ? d.ver : ""}`;
+    return d;
+  }
+
+  const LABEL = { fid: "跟隨臂 ID", fcom: "跟隨臂 COM", lid: "示教臂 ID", lcom: "示教臂 COM", group: "組名" };
+
+  // parts: string (copy as-is) or [field, value] (filled from the form)
+  function build(parts, d) {
+    let text = "", html = "", missing = [];
+    for (const p of parts) {
+      if (typeof p === "string") { text += p; html += esc(p); continue; }
+      const [key, val] = p;
+      const bad = key in d.errs && (!val || d.errs[key]);
+      if (bad) { if (!missing.includes(LABEL[key])) missing.push(LABEL[key]); html += `<span class="missing">${esc(LABEL[key])}</span>`; }
+      else html += `<mark>${esc(val)}</mark>`;
+      text += val;
+    }
+    return { text, html, missing };
+  }
+
+  function steps(d) {
+    const F = [" --robot.type=so101_follower --robot.port=", ["fcom", d.fcom], " --robot.id=", ["fid", d.fid]];
+    const L = [" --teleop.type=so101_leader --teleop.port=", ["lcom", d.lcom], " --teleop.id=", ["lid", d.lid]];
+    const DS = [" --dataset.repo_id=", ["group", d.dataset]];
+    return [
+      { n: 1, title: "找 COM（find_port）", tag: "不用改，直接複製", parts: ["python -m lerobot.find_port"],
+        note: "畫面叫你拔走一支手臂的 USB 線：拔好後，指令格留空按「送出」，記下 COM，再插回。兩支手臂各做一次。" },
+      { n: 2, title: "校準跟隨臂（calibrate）", tag: "用跟隨臂 COM + ID", parts: ["python -m lerobot.calibrate", ...F],
+        note: "問你要不要用舊的校準檔：打 c 再送出，就會重新校準。先擺中間位置，再慢慢把每個關節轉到兩邊盡頭。" },
+      { n: 3, title: "校準示教臂（calibrate）", tag: "用示教臂 COM + ID", parts: ["python -m lerobot.calibrate", ...L],
+        note: "做法和第 2 步一樣。" },
+      { n: 4, title: "示教臂帶動跟隨臂（teleoperate）", tag: "兩支手臂都要", parts: ["python -m lerobot.teleoperate", ...F, ...L],
+        note: "開始前清空跟隨臂旁邊。慢慢移動示教臂；完成後按紅色「停止」。" },
+      { n: 5, title: "錄下動作（record）", tag: "兩支手臂 + 組名", parts: ["python -m lerobot.record", ...F, ...L, ...DS,
+          ` --dataset.single_task=${d.task} --dataset.num_episodes=${d.eps} --dataset.episode_time_s=${d.secs} --dataset.reset_time_s=${d.reset} --dataset.push_to_hub=false`],
+        note: `會錄 ${d.eps} 次，每次 ${d.secs} 秒，中間有 ${d.reset} 秒把積木放回原位。只存在這部電腦，不會上載。` },
+      { n: 6, title: "重播動作（replay）", tag: "跟隨臂 + 組名", parts: ["python -m lerobot.replay", ...F, ...DS, ` --dataset.episode=${d.ep}`],
+        note: "跟隨臂會自己動！開始前清空位置，安全員準備好按「停止」。", warn: true },
+    ];
+  }
+
+  function card(s, d) {
+    const b = build(s.parts, d);
+    const changeTag = s.n === 1 ? "tag" : "tag change";
+    const need = b.missing.length ? `<span class="need">先填：${b.missing.join("、")}</span>` : "";
+    return `<section class="step" id="step${s.n}">
+      <div class="step-head"><span class="num">${s.n}</span><h3>${esc(s.title)}</h3><span class="${changeTag}">${esc(s.tag)}</span></div>
+      <pre>${b.html}</pre>
+      <div class="actions"><button type="button" data-copy="${encodeURIComponent(b.text)}" ${b.missing.length ? "disabled" : ""}>複製第 ${s.n} 步</button>${need}</div>
+      <p class="note${s.warn ? " warn" : ""}">${esc(s.note)}</p>
+    </section>`;
+  }
+
+  function render() {
+    const d = read();
+    for (const k of ["fid", "fcom", "lid", "lcom", "group"]) {
+      const el = $(k), msg = d.errs[k];
+      $(k + "-err").textContent = msg;
+      el.classList.toggle("bad", !!msg);
+      el.classList.toggle("ok", !msg && !!el.value.trim());
+    }
+    $("steps").innerHTML = steps(d).map((s) => card(s, d)).join("");
+    const cam = [
+      "python -m lerobot.record --robot.type=so101_follower --robot.port=", ["fcom", d.fcom], " --robot.id=", ["fid", d.fid],
+      ` --robot.cameras="{front: {type: opencv, index_or_path: ${d.cam}, width: 640, height: 480, fps: 30}}"`,
+      " --teleop.type=so101_leader --teleop.port=", ["lcom", d.lcom], " --teleop.id=", ["lid", d.lid],
+      " --display_data=true --dataset.repo_id=", ["group", `local/${d.group || "group1"}_cam${d.ver > 1 ? d.ver : ""}`],
+      ` --dataset.single_task=${d.task} --dataset.num_episodes=${d.eps} --dataset.push_to_hub=false`,
+    ];
+    $("teacher").innerHTML = card({ n: 7, title: "加鏡頭錄製", tag: "老師用", parts: cam, note: "看不到畫面就把鏡頭編號改成另一個數字（0、1、2…）。" }, d);
+    const store = {};
+    KEYS.forEach((k) => (store[k] = $(k).value));
+    localStorage.setItem(STORE, JSON.stringify(store));
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const t = document.createElement("textarea");
+      t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      const ok = document.execCommand("copy"); t.remove(); return ok;
+    }
+  }
+
+  document.addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("button[data-copy]");
+    if (!btn) return;
+    const ok = await copy(decodeURIComponent(btn.dataset.copy));
+    const old = btn.textContent;
+    btn.textContent = ok ? "已複製！去 GUI 貼上" : "複製不到，請自己選取";
+    btn.classList.add("done");
+    setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 2200);
+  });
+
+  document.addEventListener("input", (ev) => { if (KEYS.includes(ev.target.id)) render(); });
+  document.addEventListener("change", (ev) => { if (KEYS.includes(ev.target.id)) render(); });
+  // group: force lowercase as students type
+  $("group").addEventListener("input", (e) => { const v = e.target.value.toLowerCase().replace(/\s/g, ""); if (v !== e.target.value) { e.target.value = v; render(); } });
+  $("clear").addEventListener("click", () => {
+    if (!confirm("清除全部資料？")) return;
+    ["fid", "fcom", "lid", "lcom", "group"].forEach((k) => ($(k).value = ""));
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
