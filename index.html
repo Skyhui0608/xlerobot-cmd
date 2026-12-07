@@ -6,308 +6,627 @@
 <title>XLeRobot 指令小幫手 · 第 1 堂</title>
 <style>
   :root {
-    --bg: #FBF6EC; --paper: #FFFFFF; --soft: #F1E7D3; --blue: #2F5D8C; --red: #E8553D;
-    --green: #3E7A4C; --greenbg: #D6EAD9; --ink: #2B2B2B; --muted: #6B6358; --line: #CDBFA6;
-    --redbg: #F8D3CB; --yellow: #FFF2A8;
+    --bg: #f3ebdd; --bg-elev: #ece2cf; --panel: #fbf7ef; --panel-2: #f6efe2; --panel-3: #ebe1cd;
+    --line: rgba(36, 48, 88, .15); --line-2: rgba(36, 48, 88, .3);
+    --ink: #1c2440; --ink-2: #2f3858; --muted: #5d607a; --faint: #8b8899;
+    --blue: #3255a4; --blue-hi: #4a6fc4; --pink: #ff48b0; --yellow: #ffd400;
+    --blue-soft: rgba(50, 85, 164, .1); --ok: #11845c; --ok-soft: rgba(17, 132, 92, .1);
+    --danger: #d12d68; --danger-soft: rgba(209, 45, 104, .09); --hi: rgba(255, 228, 70, .75);
+    --sh-2: 0 1px 1px rgba(70, 52, 22, .14), 0 12px 22px -16px rgba(70, 52, 22, .45);
+    --sh-3: 0 2px 2px rgba(70, 52, 22, .12), 0 26px 40px -22px rgba(70, 52, 22, .55);
+    --hand: "Kaiti TC", "BiauKai", "DFKai-SB", "標楷體", "STKaiti", "KaiTi", serif;
+    --serif: "Songti TC", "Noto Serif TC", "Source Han Serif TC", "PMingLiU", "MingLiU", serif;
+    --sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+    --tex: url("assets/paper.webp");
   }
   * { box-sizing: border-box; }
-  html { font-size: 20px; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", Arial, sans-serif;
-    line-height: 1.5;
-    background-image: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(205,191,166,.35) 39px 40px);
+  html { font-size: 19px; }
+  body { margin: 0; color: var(--ink); font-family: var(--sans); line-height: 1.55; background: var(--tex) center / 640px auto repeat, var(--bg); min-height: 100vh; }
+  button, input { font: inherit; color: inherit; }
+  img { display: block; max-width: 100%; }
+
+  /* ---------- shell: ring-bound notebook sidebar + paper page ---------- */
+  .app { display: grid; grid-template-columns: 268px minmax(0, 1fr); min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 22px 34px 22px 18px; background: var(--tex) 0 0 / 640px auto, var(--bg-elev); border-right: 1px solid var(--line-2); box-shadow: 6px 0 18px -14px rgba(60, 44, 20, .55); }
+  .side::after { content: ""; position: absolute; top: 0; bottom: 0; right: 7px; width: 12px; pointer-events: none; background: radial-gradient(circle at 6px 13px, #d8ccb6 0 4px, rgba(70, 52, 22, .35) 4.4px 5px, transparent 5.4px) 0 0 / 12px 30px repeat-y; }
+  .brand { background: #fffdf8; padding: 14px 14px 12px; border-radius: 4px; box-shadow: var(--sh-2); transform: rotate(-1.5deg); margin: 6px 0 26px; position: relative; }
+  .brand::before { content: ""; position: absolute; top: -10px; left: 50%; width: 76px; height: 20px; margin-left: -38px; background: rgba(255, 212, 0, .7); transform: rotate(3deg); }
+  .brand b { display: block; font-family: var(--serif); font-size: 1.25rem; font-weight: 900; }
+  .brand span { font-size: .78rem; color: var(--muted); letter-spacing: .06em; }
+  .nav-caption { font: 700 .72rem/1 var(--hand); letter-spacing: .14em; color: var(--pink); padding-left: 10px; margin: 0 0 10px; }
+  .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .nav-item { position: relative; isolation: isolate; width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 8px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink-2); font-size: .95rem; border-radius: 4px; }
+  .nav-item::before { content: ""; position: absolute; z-index: -1; left: 2px; right: 6px; top: 7px; bottom: 5px; border-radius: 3px 10px 4px 12px; background: var(--hi); transform-origin: left center; transform: scaleX(0) skewX(-8deg); transition: transform .5s cubic-bezier(.65, 0, .35, 1); }
+  .nav-item:hover::before { transform: scaleX(.18) skewX(-8deg); }
+  .nav-item[aria-current="step"] { color: var(--ink); font-weight: 800; }
+  .nav-item[aria-current="step"]::before { transform: scaleX(1) skewX(-8deg); }
+  .nav-item:disabled { cursor: not-allowed; color: var(--faint); }
+  .nav-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; font: 800 .8rem/1 var(--mono); }
+  .nav-item.done .nav-num { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .side-note { margin-top: 26px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 4px; background: var(--panel); transform: rotate(.6deg); font-size: .8rem; color: var(--muted); }
+  .side-note b { display: block; color: var(--ink); font-size: .85rem; }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 14px 34px; background: var(--tex) 0 0 / 640px auto, color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 2px dashed var(--line-2); }
+  .crumb { display: grid; line-height: 1.2; }
+  .crumb small { color: var(--muted); font-size: .72rem; }
+  .crumb strong { font-family: var(--serif); font-weight: 800; font-size: 1.1rem; }
+  .topbar .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1.5px solid var(--line-2); border-radius: 6px; background: var(--panel); font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .pill.link { cursor: pointer; }
+  .pill.link:hover { border-color: var(--blue); color: var(--blue); }
+  .dots { display: none; gap: 6px; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
+  .dots span.on { background: var(--blue); width: 26px; border-radius: 6px; }
+  .dots span.done { background: var(--ok); }
+
+  #view { padding: 34px 34px 20px; max-width: 1240px; width: 100%; }
+  .page { animation: deal .55s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes deal { from { opacity: 0; transform: translate(-6px, -18px) rotate(-1deg); } 60% { opacity: 1; } }
+
+  /* ---------- page intro: kicker stamp, serif title with pink swoosh, taped print ---------- */
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: center; margin-bottom: 26px; }
+  .kicker { display: inline-block; padding: 4px 10px; border: 2px solid var(--pink); border-radius: 3px; color: var(--pink); font: 700 .72rem/1 var(--mono); letter-spacing: .14em; transform: rotate(-2.5deg); }
+  h1 { position: relative; display: inline-block; margin: 16px 0 6px; font-family: var(--serif); font-weight: 900; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; letter-spacing: .01em; }
+  h1 svg { position: absolute; left: -4px; right: -4px; bottom: -14px; width: calc(100% + 8px); height: 18px; overflow: visible; }
+  h1 svg path { fill: none; stroke: var(--pink); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1s .25s cubic-bezier(.65, 0, .35, 1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .lead { margin: 18px 0 0; font-size: 1.1rem; color: var(--ink-2); max-width: 42em; }
+  .uses { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .uses span { font-size: .8rem; padding: 4px 10px; border-radius: 4px; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+  .uses span.l { background: rgba(255, 72, 176, .1); color: #b5267a; }
+  .print { position: relative; margin: 0; padding: 10px; background: #fffdf8; box-shadow: var(--sh-3); transform: rotate(2deg); border-radius: 2px; }
+  .print img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .print.wide img { aspect-ratio: 2.14 / 1; }
+  .print::before { content: ""; position: absolute; top: -11px; left: 50%; width: 92px; height: 22px; margin-left: -46px; background: rgba(255, 72, 176, .45); transform: rotate(-4deg); }
+  .print.flip img { transform: scaleX(-1); }
+
+  /* ---------- panels ---------- */
+  .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, 1fr); gap: 22px; align-items: start; }
+  .col { display: grid; gap: 22px; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 20px 22px; box-shadow: var(--sh-2); }
+  .panel h2 { margin: 0 0 14px; font-family: var(--serif); font-weight: 800; font-size: 1.3rem; display: flex; align-items: center; gap: 10px; }
+  .step-no { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border: 2px solid var(--pink); border-radius: 50%; color: var(--pink); font: 800 1rem/1 var(--hand); transform: rotate(-6deg); }
+
+  /* terminal: looks like the GUI 終端輸出 */
+  .term { border-radius: 8px; overflow: hidden; background: #161c2c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  .term-bar { display: flex; align-items: center; gap: 7px; padding: 9px 14px; background: #222a3e; color: #aab3cc; font-size: .74rem; }
+  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+  .term-bar i:nth-child(2) { background: #febc2e; } .term-bar i:nth-child(3) { background: #28c840; }
+  .term-bar span { margin-left: 8px; }
+  .term pre { margin: 0; padding: 16px 18px 18px; color: #eef1f8; font: 1rem/1.75 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .term pre .p { color: #7ee2a8; user-select: none; }
+  .term mark { background: var(--yellow); color: #1c2440; font-weight: 800; padding: 1px 5px; border-radius: 3px; }
+  .copy-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
+  .hint mark { background: var(--hi); padding: 0 4px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 22px; border: 2px solid var(--ink); border-radius: 7px; background: var(--panel); color: var(--ink); font-weight: 800; font-size: 1rem; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); transition: transform .12s, box-shadow .12s, background .2s; }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn.primary { background: var(--blue); border-color: var(--ink); color: #fff9ef; box-shadow: 4px 4px 0 var(--pink); }
+  .btn.primary:hover { background: var(--blue-hi); box-shadow: 5px 5px 0 var(--pink); }
+  .btn.big { font-size: 1.2rem; padding: 15px 30px; }
+  .btn.ok { background: var(--ok); color: #fff; box-shadow: 4px 4px 0 var(--ink); }
+  .btn:disabled { background: var(--panel-3); color: var(--faint); border-color: var(--line-2); box-shadow: none; transform: none; cursor: not-allowed; }
+  .btn svg { width: 22px; height: 22px; }
+  .stamp { font: 800 1rem/1 var(--hand); color: var(--ok); border: 2.5px solid var(--ok); padding: 6px 10px; border-radius: 4px; transform: rotate(-6deg) scale(.6); opacity: 0; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), opacity .2s; }
+  .stamp.show { opacity: 1; transform: rotate(-6deg) scale(1); }
+
+  /* numbered to-do list */
+  .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: t; }
+  .todo li { counter-increment: t; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; font-size: 1.02rem; }
+  .todo li::before { content: counter(t); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff; font: 800 .95rem/1 var(--mono); }
+  .todo b { display: block; }
+  .todo small { color: var(--muted); font-size: .86rem; }
+  .key { display: inline-block; padding: 0 7px; border: 1.5px solid var(--ink-2); border-bottom-width: 3px; border-radius: 5px; background: #fff; font: 700 .82rem/1.6 var(--mono); }
+
+  /* sticky note fun fact */
+  .sticky { position: relative; padding: 24px 22px 20px; background: #fff3a6; box-shadow: var(--sh-3); transform: rotate(1.2deg); border-radius: 2px 2px 14px 2px; }
+  .sticky::before { content: ""; position: absolute; top: -10px; left: 24px; width: 84px; height: 22px; background: rgba(50, 85, 164, .28); transform: rotate(-5deg); }
+  .sticky h3 { margin: 0 0 8px; font: 800 1.25rem/1.2 var(--hand); color: #8a5a00; display: flex; align-items: center; gap: 8px; }
+  .sticky h3 svg { width: 24px; height: 24px; }
+  .sticky p { margin: 0 0 8px; font-size: .98rem; }
+  .sticky p:last-child { margin-bottom: 0; }
+  .sticky em { font-style: normal; background: linear-gradient(transparent 58%, rgba(255, 72, 176, .35) 58%); font-weight: 800; }
+
+  .alert { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 16px 18px; border-radius: 8px; border: 2px solid var(--danger); background: var(--danger-soft); }
+  .alert svg { width: 30px; height: 30px; color: var(--danger); }
+  .alert b { color: var(--danger); display: block; font-size: 1.05rem; }
+  .alert.good { border-color: var(--ok); background: var(--ok-soft); }
+  .alert.good svg, .alert.good b { color: var(--ok); }
+
+  details.trouble { background: var(--panel); border: 1.5px dashed var(--line-2); border-radius: 8px; padding: 12px 18px; }
+  details.trouble summary { cursor: pointer; font-weight: 800; color: var(--blue); }
+  details.trouble ul { margin: 10px 0 2px; padding-left: 1.1em; }
+  details.trouble li { margin-bottom: 8px; font-size: .92rem; }
+  details.trouble code { font-family: var(--mono); background: var(--panel-3); padding: 0 4px; border-radius: 3px; }
+
+  /* ---------- data page ---------- */
+  .arms { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .arm { min-width: 0; border-radius: 8px; padding: 18px; border: 2px solid var(--blue); background: rgba(50, 85, 164, .06); }
+  .arm.leader { border-color: var(--pink); background: rgba(255, 72, 176, .06); }
+  .arm h3 { margin: 0; font-family: var(--serif); font-size: 1.25rem; }
+  .arm .what { margin: 2px 0 12px; color: var(--muted); font-size: .85rem; }
+  .field { display: block; margin-top: 12px; }
+  .field > .lab { display: block; font-weight: 800; font-size: .95rem; margin-bottom: 6px; }
+  .field > .lab small { font-weight: 400; color: var(--muted); }
+  .input { display: flex; align-items: stretch; border: 2px solid var(--line-2); border-radius: 7px; background: #fffdf8; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+  .input:focus-within { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(50, 85, 164, .18); }
+  .input b { display: grid; place-items: center; padding: 0 12px; background: var(--panel-3); font: 800 1.05rem/1 var(--mono); color: var(--ink-2); border-right: 2px solid var(--line-2); }
+  .input input { flex: 1; width: 100%; min-width: 0; border: 0; background: none; padding: 11px 14px; font: 700 1.25rem/1.2 var(--mono); letter-spacing: .04em; outline: none; }
+  .input input::placeholder { color: #b9b4c2; font-weight: 400; }
+  .input.bad { border-color: var(--danger); background: #fff5f8; }
+  .input.good { border-color: var(--ok); }
+  .err { min-height: 1.3em; margin-top: 4px; color: var(--danger); font-size: .82rem; font-weight: 700; }
+  .ready { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 2px dashed var(--line-2); }
+  .need { color: var(--danger); font-weight: 800; }
+  .need.ok { color: var(--ok); }
+  .term.mini pre { font-size: .92rem; }
+
+  /* segmented control like the GUI tabs */
+  .seg { display: grid; gap: 6px; padding: 6px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel-2); }
+  .seg.row { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .seg button { border: 0; background: none; padding: 10px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; color: var(--ink-2); display: grid; gap: 2px; text-align: center; }
+  .seg button small { font-weight: 400; color: var(--muted); font-size: .78rem; }
+  .seg button[aria-pressed="true"] { background: #fbe37a; color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(28, 36, 64, .25); }
+  .name-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .name-row code { font: 800 1.1rem/1 var(--mono); background: var(--hi); padding: 6px 10px; border-radius: 4px; }
+  .label { font-weight: 800; margin: 0 0 8px; }
+  .settings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+  .settings label { font-size: .82rem; font-weight: 700; }
+  .settings input { width: 100%; margin-top: 4px; padding: 6px 8px; border: 1.5px solid var(--line-2); border-radius: 5px; background: #fffdf8; font: 700 1rem var(--mono); }
+
+  /* finish page */
+  .finish { text-align: center; }
+  .finish .print { max-width: 640px; margin: 10px auto 24px; transform: rotate(-1deg); }
+  .finish h1 { margin-top: 6px; }
+  .checks { list-style: none; padding: 0; margin: 22px auto 0; max-width: 560px; display: grid; gap: 10px; text-align: left; }
+  .checks li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; font-weight: 700; }
+  .checks li svg { width: 24px; height: 24px; flex: none; color: var(--faint); }
+  .checks li.done svg { color: var(--ok); }
+  .next-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 28px auto 0; max-width: 900px; text-align: left; }
+
+  /* bottom pager */
+  .pager { display: flex; justify-content: space-between; gap: 16px; padding: 18px 34px 40px; max-width: 1240px; }
+
+  @media (max-width: 1080px) {
+    .grid { grid-template-columns: 1fr; }
+    .intro { grid-template-columns: minmax(0, 1fr) 220px; }
   }
-  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
-  h1 { font-family: "DFKai-SB", "BiauKai", Georgia, serif; color: var(--blue); font-size: 2.1rem; margin: 8px 0 4px; }
-  h2 { color: var(--blue); font-size: 1.5rem; margin: 0 0 12px; }
-  .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 18px; }
-  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }
-  .how div { background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 1.1rem; font-weight: bold; }
-  .how b { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--red); color: #fff; margin-right: 8px; }
-  .card { background: var(--paper); border: 2px solid var(--ink); border-radius: 16px; padding: 20px 22px; margin-bottom: 22px; }
-  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
-  .arm { border-radius: 14px; padding: 14px 16px; }
-  .arm.follower { background: #DCE6F0; }
-  .arm.leader { background: var(--greenbg); }
-  .arm h3 { margin: 0 0 8px; font-size: 1.3rem; }
-  label { display: block; font-weight: bold; font-size: 1.1rem; margin: 10px 0 4px; }
-  .hint { font-weight: normal; color: var(--muted); font-size: .95rem; }
-  input, select {
-    width: 100%; font-size: 1.35rem; padding: 10px 14px; border: 3px solid var(--line); border-radius: 12px;
-    font-family: Consolas, "Courier New", monospace; background: #FFFDF7; color: var(--ink);
-  }
-  input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(47,93,140,.2); }
-  input.bad { border-color: var(--red); background: var(--redbg); }
-  input.ok { border-color: var(--green); }
-  .err { color: var(--red); font-size: 1rem; min-height: 1.4em; font-weight: bold; }
-  .row3 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .step { background: var(--paper); border: 2px solid var(--blue); border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; }
-  .step-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .num { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 1.5rem; font-weight: bold; font-family: Georgia, serif; flex: none; }
-  .step h3 { margin: 0; font-size: 1.4rem; flex: 1; }
-  .tag { font-size: .95rem; padding: 4px 12px; border-radius: 999px; background: var(--greenbg); color: var(--green); font-weight: bold; }
-  .tag.change { background: var(--redbg); color: var(--red); }
-  pre {
-    margin: 12px 0 10px; padding: 14px 16px; background: #1E2430; color: #F4F1EA; border-radius: 12px;
-    font-family: Consolas, "Courier New", monospace; font-size: 1.15rem; line-height: 1.55;
-    white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere;
-  }
-  pre mark { white-space: nowrap; background: var(--yellow); color: #B3261E; font-weight: bold; padding: 0 3px; border-radius: 4px; }
-  pre .missing { white-space: nowrap; background: var(--red); color: #fff; padding: 0 6px; border-radius: 4px; }
-  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  button {
-    font-family: inherit; font-size: 1.25rem; font-weight: bold; border: none; border-radius: 12px;
-    padding: 12px 26px; cursor: pointer; background: var(--red); color: #fff; box-shadow: 0 4px 0 #A8352A;
-  }
-  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #A8352A; }
-  button:disabled { background: #B9AFA2; box-shadow: none; cursor: not-allowed; }
-  button.done { background: var(--green); box-shadow: 0 4px 0 #2B5736; }
-  button.ghost { background: var(--soft); color: var(--ink); box-shadow: 0 4px 0 var(--line); font-size: 1.05rem; padding: 10px 18px; }
-  .note { color: var(--muted); font-size: 1.05rem; margin: 4px 0 0; }
-  .note.warn { color: var(--red); font-weight: bold; }
-  .need { color: var(--red); font-weight: bold; font-size: 1.05rem; }
-  details { background: var(--paper); border: 2px dashed var(--line); border-radius: 14px; padding: 12px 18px; margin-bottom: 18px; }
-  summary { font-size: 1.2rem; font-weight: bold; cursor: pointer; color: var(--blue); }
-  .trouble li { margin-bottom: 8px; font-size: 1.05rem; }
-  footer { color: var(--muted); font-size: .95rem; text-align: center; margin-top: 30px; }
-  @media (max-width: 760px) {
+  @media (max-width: 860px) {
     html { font-size: 17px; }
-    .fields, .how { grid-template-columns: 1fr; }
-    .row3 { grid-template-columns: 1fr 1fr; }
+    .app { grid-template-columns: 1fr; }
+    .side { display: none; }
+    .dots { display: flex; }
+    .topbar, #view, .pager { padding-left: 18px; padding-right: 18px; }
+    .intro { grid-template-columns: 1fr; }
+    .print { max-width: 240px; }
+    .arms, .next-up { grid-template-columns: 1fr; }
+    .settings { grid-template-columns: 1fr 1fr; }
+    .pill.hide-sm { display: none; }
+    .topbar { flex-wrap: wrap; gap: 8px 12px; padding-top: 10px; padding-bottom: 10px; }
+    .crumb { flex: 1 1 100%; } .crumb small { display: none; }
+    .topbar .grow { display: none; }
+    .term pre { white-space: pre; overflow-x: auto; font-size: .8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    h1 svg path { stroke-dashoffset: 0; }
   }
 </style>
 </head>
 <body>
-<main>
-  <h1>XLeRobot 指令小幫手</h1>
-  <p class="lead">第 1 堂 · 填好你們這一組的資料，指令會自動砌好，按「複製」就可以。</p>
-
-  <div class="how">
-    <div><b>1</b>填好下面的格子</div>
-    <div><b>2</b>按指令旁邊的「複製」</div>
-    <div><b>3</b>去 GUI「終端輸出」<br>Ctrl + V 貼上，按「送出」</div>
+<div class="app">
+  <aside class="side" aria-label="步驟">
+    <div class="brand"><b>指令小幫手</b><span>XLeRobot · 第 1 堂</span></div>
+    <p class="nav-caption">6 步 · 指揮機械臂</p>
+    <ol class="nav" id="nav"></ol>
+    <div class="side-note"><b>資料只留在這部電腦</b>你填的 ID 和 COM 只會存在這個瀏覽器，不會上載。</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><small>XLeRobot / 第 1 堂 / 指令小幫手</small><strong id="crumb-title"></strong></div>
+      <div class="grow"></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <span class="pill link hide-sm" id="arm-pill" role="button" tabindex="0" title="改資料"></span>
+      <span class="pill" id="page-pill"></span>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <nav class="pager" id="pager" aria-label="上一步／下一步"></nav>
   </div>
-
-  <section class="card" aria-labelledby="data-title">
-    <h2 id="data-title">我們這一組的資料</h2>
-    <div class="fields">
-      <div class="arm follower">
-        <h3>跟隨臂（Follower，夾東西）</h3>
-        <label for="fid">ID <span class="hint">手臂側面貼紙，例如 R12254520</span></label>
-        <input id="fid" autocomplete="off" spellcheck="false" placeholder="R12…">
-        <div class="err" id="fid-err"></div>
-        <label for="fcom">COM <span class="hint">第 1 步找到的，打數字就可以，例如 7</span></label>
-        <input id="fcom" autocomplete="off" spellcheck="false" placeholder="COM7">
-        <div class="err" id="fcom-err"></div>
-      </div>
-      <div class="arm leader">
-        <h3>示教臂（Leader，用手移動）</h3>
-        <label for="lid">ID <span class="hint">手臂側面貼紙，例如 R07260446</span></label>
-        <input id="lid" autocomplete="off" spellcheck="false" placeholder="R07…">
-        <div class="err" id="lid-err"></div>
-        <label for="lcom">COM <span class="hint">例如 4</span></label>
-        <input id="lcom" autocomplete="off" spellcheck="false" placeholder="COM4">
-        <div class="err" id="lcom-err"></div>
-      </div>
-    </div>
-    <label for="group">組名 <span class="hint">只可以用英文細楷和數字，例如 group3</span></label>
-    <input id="group" autocomplete="off" spellcheck="false" placeholder="group1" style="max-width: 420px">
-    <div class="err" id="group-err"></div>
-    <div class="actions" style="margin-top:6px">
-      <button class="ghost" id="clear" type="button">全部清除</button>
-      <span class="note">資料只會儲存在這部電腦的瀏覽器，不會上載。</span>
-    </div>
-  </section>
-
-  <div id="steps"></div>
-
-  <details>
-    <summary>錄製設定（第 5、6 步，一般不用改）</summary>
-    <div class="row3" style="margin-top:12px">
-      <div><label for="task">任務</label>
-        <select id="task"><option value="sort-blocks">顏色分類 sort-blocks</option><option value="build-tower">砌高塔 build-tower</option></select></div>
-      <div><label for="eps">錄幾多次</label><input id="eps" type="number" min="1" max="10" value="2"></div>
-      <div><label for="secs">每次幾多秒</label><input id="secs" type="number" min="5" max="120" value="20"></div>
-      <div><label for="reset">中間休息秒數</label><input id="reset" type="number" min="0" max="60" value="10"></div>
-    </div>
-    <div class="row3">
-      <div><label for="ver">數據集編號 <span class="hint">出現 already exists 就加 1</span></label><input id="ver" type="number" min="1" max="99" value="1"></div>
-      <div><label for="ep">重播第幾次 <span class="hint">0 = 第 1 次</span></label><input id="ep" type="number" min="0" max="9" value="0"></div>
-    </div>
-  </details>
-
-  <details>
-    <summary>老師用：加鏡頭的錄製指令（第 4 堂收集數據）</summary>
-    <div class="row3" style="margin-top:12px">
-      <div><label for="cam">鏡頭編號</label><input id="cam" type="number" min="0" max="9" value="1"></div>
-    </div>
-    <div id="teacher"></div>
-  </details>
-
-  <details>
-    <summary>出錯怎麼辦？</summary>
-    <ul class="trouble">
-      <li><b>could not open port / Access is denied：</b>COM 打錯，或者另一個程式用緊手臂。先按 GUI 紅色「停止」，檢查 COM 再試。</li>
-      <li><b>手臂動得很奇怪：</b>ID 可能打錯了，用了另一支手臂的校準。檢查貼紙上的 ID。</li>
-      <li><b>already exists：</b>打開「錄製設定」，把「數據集編號」加 1，再複製第 5、6 步。</li>
-      <li><b>程式問 press ENTER：</b>GUI 指令格留空，直接按「送出」。</li>
-      <li><b>有怪聲、很熱或撞到東西：</b>立即按「停止」，關手臂電源，舉手找老師。</li>
-    </ul>
-  </details>
-
-  <footer>XLeRobot 小學課程 · 指令小幫手</footer>
-</main>
+</div>
 
 <script>
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const KEYS = ["fid", "fcom", "lid", "lcom", "group", "task", "eps", "secs", "reset", "ver", "ep", "cam"];
-  const STORE = "xlerobot-cmd-l1";
-
-  const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
-  KEYS.forEach((k) => { if (saved[k] !== undefined) $(k).value = saved[k]; });
-
+  "use strict";
+  const STORE = "xlerobot-cmd-l1-v2";
+  const DEF = { fid: "", fcom: "", lid: "", lcom: "", level: 1, ver: 1, ep: 0, eps: 2, secs: 20, reset: 10, cam: 1, done: {} };
+  const S = Object.assign({}, DEF, safeLoad());
+  function safeLoad() {
+    try {
+      const v2 = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (v2) return v2;
+      const v1 = JSON.parse(localStorage.getItem("xlerobot-cmd-l1") || "null");
+      if (v1) return { fid: v1.fid || "", fcom: v1.fcom || "", lid: v1.lid || "", lcom: v1.lcom || "" };
+    } catch (e) { /* ignore */ }
+    return {};
+  }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* private mode */ } };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  function normCom(v) {
-    v = v.trim().replace(/\s+/g, "");
-    if (/^\d+$/.test(v)) return "COM" + v;
-    if (/^com\d+$/i.test(v)) return v.toUpperCase();
-    return v;
-  }
-  function checkCom(v) {
-    if (!v) return "";
-    if (/^COM\d+$/.test(v) || /^\/dev\/\S+$/.test(v)) return "";
-    return "COM 要像 COM7（或者只打數字 7）";
-  }
-  function checkId(v) {
-    if (!v) return "";
-    if (/\s/.test(v)) return "ID 裏面不可以有空格";
-    if (!/^[A-Za-z0-9_-]+$/.test(v)) return "ID 只可以有英文字母和數字";
-    return "";
-  }
-  function checkGroup(v) {
-    if (!v) return "";
-    if (!/^[a-z0-9]+$/.test(v)) return "組名只可以用英文細楷和數字";
-    return "";
-  }
+  /* ---------- tiny inline icons (Tabler-style strokes) ---------- */
+  const ICON = {
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    check: '<path d="M5 12l5 5L20 7"/>',
+    bulb: '<path d="M9 16a5 5 0 1 1 6 0v2H9z"/><path d="M10 21h4"/><path d="M12 2v1M4.2 5.2l.7.7M2 12h1M21 12h1M19.1 5.9l.7-.7"/>',
+    alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+    hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 5.5v-2a1.5 1.5 0 0 1 3 0V12M14 5.5a1.5 1.5 0 0 1 3 0V12M17 7.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4 15a1.5 1.5 0 0 1 2.5-1.6L8 15"/>',
+    left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
+    circle: '<circle cx="12" cy="12" r="9"/>',
+    circlecheck: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  };
+  const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+  const swoosh = '<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12 C 70 4, 150 4, 298 9"/></svg>';
 
-  function read() {
-    const d = {
-      fid: $("fid").value.trim(), lid: $("lid").value.trim(),
-      fcom: normCom($("fcom").value), lcom: normCom($("lcom").value),
-      group: $("group").value.trim(),
-      task: $("task").value, eps: +$("eps").value || 2, secs: +$("secs").value || 20,
-      reset: $("reset").value === "" ? 10 : +$("reset").value, ver: +$("ver").value || 1,
-      ep: +$("ep").value || 0, cam: $("cam").value === "" ? 1 : +$("cam").value,
-    };
-    d.errs = { fid: checkId(d.fid), lid: checkId(d.lid), fcom: checkCom(d.fcom), lcom: checkCom(d.lcom), group: checkGroup(d.group) };
-    d.dataset = `local/${d.group || "group1"}_blocks${d.ver > 1 ? d.ver : ""}`;
-    return d;
+  /* ---------- data helpers ---------- */
+  const normCom = (v) => { v = String(v || "").trim().replace(/\s+/g, ""); if (/^\d+$/.test(v)) return "COM" + v; if (/^com\d+$/i.test(v)) return v.toUpperCase(); return v; };
+  const comBox = (v) => { v = String(v || "").trim(); return /^com/i.test(v) ? v.slice(3) : v; };
+  function errs() {
+    const e = {};
+    const id = (v) => !v ? "要填" : /\s/.test(v) ? "ID 裏面不可以有空格" : !/^[A-Za-z0-9_-]+$/.test(v) ? "ID 只可以有英文字母和數字" : "";
+    const com = (v) => !v ? "要填" : (/^COM\d+$/.test(normCom(v)) || /^\/dev\/\S+$/.test(v.trim())) ? "" : "只要打數字，例如 7";
+    e.fid = id(S.fid.trim()); e.lid = id(S.lid.trim()); e.fcom = com(S.fcom); e.lcom = com(S.lcom);
+    if (!e.fcom && !e.lcom && normCom(S.fcom) === normCom(S.lcom)) e.lcom = "兩支手臂的 COM 一定不同";
+    if (!e.fid && !e.lid && S.fid.trim() === S.lid.trim()) e.lid = "兩支手臂的 ID 一定不同";
+    return e;
   }
+  const ready = () => Object.values(errs()).every((x) => !x);
+  const F = () => ({ id: S.fid.trim(), com: /^\//.test(S.fcom.trim()) ? S.fcom.trim() : normCom(S.fcom) });
+  const L = () => ({ id: S.lid.trim(), com: /^\//.test(S.lcom.trim()) ? S.lcom.trim() : normCom(S.lcom) });
+  const LEVELS = [
+    { n: 1, name: "夾積木", task: "pick-blocks", sub: "最基本" },
+    { n: 2, name: "顏色分類", task: "sort-white-orange", sub: "白左橙右" },
+    { n: 3, name: "白橙高塔", task: "tower-white-orange", sub: "白橙相間" },
+  ];
+  const dataset = () => `local/blocks_${S.ver}`;
 
-  const LABEL = { fid: "跟隨臂 ID", fcom: "跟隨臂 COM", lid: "示教臂 ID", lcom: "示教臂 COM", group: "組名" };
+  /* a command = head + flags; a flag is [text] or [text, value-to-highlight] */
+  const follower = () => [["--robot.type=so101_follower"], ["--robot.port=", F().com], ["--robot.id=", F().id]];
+  const leader = () => [["--teleop.type=so101_leader"], ["--teleop.port=", L().com], ["--teleop.id=", L().id]];
+  const CMD = {
+    find: () => ({ head: "python -m lerobot.find_port", flags: [] }),
+    calF: () => ({ head: "python -m lerobot.calibrate", flags: follower() }),
+    calL: () => ({ head: "python -m lerobot.calibrate", flags: leader() }),
+    teleop: () => ({ head: "python -m lerobot.teleoperate", flags: [...follower(), ...leader()] }),
+    record: () => ({ head: "python -m lerobot.record", flags: [...follower(), ...leader(), ["--dataset.repo_id=", dataset()],
+      ["--dataset.single_task=", LEVELS[S.level - 1].task], [`--dataset.num_episodes=${S.eps}`], [`--dataset.episode_time_s=${S.secs}`],
+      [`--dataset.reset_time_s=${S.reset}`], ["--dataset.push_to_hub=false"]] }),
+    replay: () => ({ head: "python -m lerobot.replay", flags: [...follower(), ["--dataset.repo_id=", dataset()], ["--dataset.episode=", String(S.ep)]] }),
+    cam: () => ({ head: "python -m lerobot.record", flags: [...follower(),
+      [`--robot.cameras="{front: {type: opencv, index_or_path: ${S.cam}, width: 640, height: 480, fps: 30}}"`], ...leader(),
+      ["--display_data=true"], ["--dataset.repo_id=", `local/blocks_cam_${S.ver}`], ["--dataset.single_task=", LEVELS[S.level - 1].task],
+      [`--dataset.num_episodes=${S.eps}`], ["--dataset.push_to_hub=false"]] }),
+  };
+  const asText = (c) => [c.head, ...c.flags.map((f) => f.join(""))].join(" ");
+  const asHtml = (c) => `<span class="p">&gt; </span>${esc(c.head)}` + c.flags.map((f) => "\n    " + esc(f[0]) + (f.length > 1 ? `<mark>${esc(f[1])}</mark>` : "")).join("");
+  const term = (key, label = "GUI「終端輸出」· 貼上這一句", mini = false) =>
+    `<div class="term${mini ? " mini" : ""}"><div class="term-bar"><i></i><i></i><i></i><span>${label}</span></div><pre id="pre-${key}">${asHtml(CMD[key]())}</pre></div>`;
+  const copyBtn = (key, label, big = true) =>
+    `<div class="copy-row"><button type="button" class="btn primary${big ? " big" : ""}" data-copy="${key}">${ic("copy")}<span>${label}</span></button><span class="stamp" id="stamp-${key}">已複製！</span></div>`;
+  const todo = (items) => `<ol class="todo">${items.map(([b, s]) => `<li><div><b>${b}</b>${s ? `<small>${s}</small>` : ""}</div></li>`).join("")}</ol>`;
+  const sticky = (title, paras) => `<aside class="sticky"><h3>${ic("bulb")}${title}</h3>${paras.map((p) => `<p>${p}</p>`).join("")}</aside>`;
+  const trouble = (items) => `<details class="trouble"><summary>出錯怎麼辦？</summary><ul>${items.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
+  const alertBox = (title, body, good = false) => `<div class="alert${good ? " good" : ""}">${ic(good ? "check" : "hand")}<div><b>${title}</b>${body}</div></div>`;
+  const intro = (kicker, title, lead, img, uses = "", cls = "") => `<div class="intro"><div><span class="kicker">${kicker}</span><br><h1>${title}${swoosh}</h1><p class="lead">${lead}</p>${uses}</div><figure class="print ${cls}"><img src="assets/${img}" alt=""></figure></div>`;
+  const usesF = () => `<span>跟隨臂 ${esc(F().com)} · ${esc(F().id)}</span>`;
+  const usesL = () => `<span class="l">示教臂 ${esc(L().com)} · ${esc(L().id)}</span>`;
+  const PASTE = ["去 GUI 左邊「終端輸出」", "按指令格，<span class=\"key\">Ctrl</span> + <span class=\"key\">V</span> 貼上，再按「送出」→「確認」。"];
+  const STOP = "想停：按 GUI 右上角紅色「停止」。";
 
-  // parts: string (copy as-is) or [field, value] (filled from the form)
-  function build(parts, d) {
-    let text = "", html = "", missing = [];
-    for (const p of parts) {
-      if (typeof p === "string") { text += p; html += esc(p); continue; }
-      const [key, val] = p;
-      const bad = key in d.errs && (!val || d.errs[key]);
-      if (bad) { if (!missing.includes(LABEL[key])) missing.push(LABEL[key]); html += `<span class="missing">${esc(LABEL[key])}</span>`; }
-      else html += `<mark>${esc(val)}</mark>`;
-      text += val;
-    }
-    return { text, html, missing };
-  }
+  /* ---------- pages ---------- */
+  const PAGES = [
+    { key: "data", nav: "找 COM、填資料", title: "第 1 步：填資料", needs: false },
+    { key: "calF", nav: "校準跟隨臂", title: "第 2 步：校準跟隨臂", needs: true },
+    { key: "calL", nav: "校準示教臂", title: "第 3 步：校準示教臂", needs: true },
+    { key: "teleop", nav: "示教臂帶動", title: "第 4 步：示教臂帶動跟隨臂", needs: true },
+    { key: "record", nav: "錄下動作", title: "第 5 步：錄下動作", needs: true },
+    { key: "replay", nav: "重播動作", title: "第 6 步：重播動作", needs: true },
+    { key: "finish", nav: "完成！", title: "任務完成", needs: true },
+  ];
 
-  function steps(d) {
-    const F = [" --robot.type=so101_follower --robot.port=", ["fcom", d.fcom], " --robot.id=", ["fid", d.fid]];
-    const L = [" --teleop.type=so101_leader --teleop.port=", ["lcom", d.lcom], " --teleop.id=", ["lid", d.lid]];
-    const DS = [" --dataset.repo_id=", ["group", d.dataset]];
-    return [
-      { n: 1, title: "找 COM（find_port）", tag: "不用改，直接複製", parts: ["python -m lerobot.find_port"],
-        note: "畫面叫你拔走一支手臂的 USB 線：拔好後，指令格留空按「送出」，記下 COM，再插回。兩支手臂各做一次。" },
-      { n: 2, title: "校準跟隨臂（calibrate）", tag: "用跟隨臂 COM + ID", parts: ["python -m lerobot.calibrate", ...F],
-        note: "問你要不要用舊的校準檔：打 c 再送出，就會重新校準。先擺中間位置，再慢慢把每個關節轉到兩邊盡頭。" },
-      { n: 3, title: "校準示教臂（calibrate）", tag: "用示教臂 COM + ID", parts: ["python -m lerobot.calibrate", ...L],
-        note: "做法和第 2 步一樣。" },
-      { n: 4, title: "示教臂帶動跟隨臂（teleoperate）", tag: "兩支手臂都要", parts: ["python -m lerobot.teleoperate", ...F, ...L],
-        note: "開始前清空跟隨臂旁邊。慢慢移動示教臂；完成後按紅色「停止」。" },
-      { n: 5, title: "錄下動作（record）", tag: "兩支手臂 + 組名", parts: ["python -m lerobot.record", ...F, ...L, ...DS,
-          ` --dataset.single_task=${d.task} --dataset.num_episodes=${d.eps} --dataset.episode_time_s=${d.secs} --dataset.reset_time_s=${d.reset} --dataset.push_to_hub=false`],
-        note: `會錄 ${d.eps} 次，每次 ${d.secs} 秒，中間有 ${d.reset} 秒把積木放回原位。只存在這部電腦，不會上載。` },
-      { n: 6, title: "重播動作（replay）", tag: "跟隨臂 + 組名", parts: ["python -m lerobot.replay", ...F, ...DS, ` --dataset.episode=${d.ep}`],
-        note: "跟隨臂會自己動！開始前清空位置，安全員準備好按「停止」。", warn: true },
-    ];
-  }
+  const VIEW = {
+    data() {
+      return `<section class="page">
+        ${intro("STEP 01 · 準備", "先填好機械臂的資料", "填好一次就可以了。之後每一頁的指令，都會自動換成你們的 ID 和 COM。", "spot-connect.webp")}
+        <div class="grid">
+          <div class="col">
+            <div class="panel">
+              <h2><span class="step-no">1</span>兩支手臂的資料</h2>
+              <div class="arms">
+                <div class="arm">
+                  <h3>跟隨臂 Follower</h3><p class="what">負責夾東西，指令裏叫 <b>robot</b></p>
+                  <label class="field"><span class="lab">ID <small>看手臂側面的貼紙</small></span><span class="input" id="box-fid"><input id="fid" value="${esc(S.fid)}" placeholder="例如 R12254520" autocomplete="off" spellcheck="false" autocapitalize="off"></span><div class="err" id="err-fid"></div></label>
+                  <label class="field"><span class="lab">COM <small>只要打數字</small></span><span class="input" id="box-fcom"><b>COM</b><input id="fcom" value="${esc(comBox(S.fcom))}" placeholder="7" inputmode="numeric" autocomplete="off" spellcheck="false"></span><div class="err" id="err-fcom"></div></label>
+                </div>
+                <div class="arm leader">
+                  <h3>示教臂 Leader</h3><p class="what">用手移動它，指令裏叫 <b>teleop</b></p>
+                  <label class="field"><span class="lab">ID <small>看手臂側面的貼紙</small></span><span class="input" id="box-lid"><input id="lid" value="${esc(S.lid)}" placeholder="例如 R07260446" autocomplete="off" spellcheck="false" autocapitalize="off"></span><div class="err" id="err-lid"></div></label>
+                  <label class="field"><span class="lab">COM <small>只要打數字</small></span><span class="input" id="box-lcom"><b>COM</b><input id="lcom" value="${esc(comBox(S.lcom))}" placeholder="4" inputmode="numeric" autocomplete="off" spellcheck="false"></span><div class="err" id="err-lcom"></div></label>
+                </div>
+              </div>
+              <div class="ready"><span class="need" id="need"></span><button type="button" class="btn primary big" id="go-next">${"資料填好了，下一步"}${ic("right")}</button></div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="panel">
+              <h2><span class="step-no">?</span>還不知道 COM？</h2>
+              ${term("find", "GUI「終端輸出」· 找 COM", true)}
+              ${copyBtn("find", "複製「找 COM」指令", false)}
+              ${todo([["貼上，按「送出」→「確認」", ""], ["畫面叫你拔走一支手臂的 USB 線", "拔好後，指令格留空，按「送出」。"], ["畫面出現的就是那支手臂的 COM", "記下來，再插回 USB 線。"], ["另一支手臂再做一次", "兩支手臂的 COM 一定不同。"]])}
+            </div>
+            ${sticky("小知識：COM 和 ID", ["<em>COM 就像 USB 插口的門牌號碼。</em>電腦要知道去哪一個門牌找手臂。換了插口，門牌也可能會變。", "<em>ID 是手臂的名字。</em>電腦用這個名字儲存它的校準檔，就好像書包上寫了你的名字。"])}
+          </div>
+        </div>
+      </section>`;
+    },
+    calF() {
+      return `<section class="page">
+        ${intro("STEP 02 · CALIBRATE", "校準跟隨臂", "讓電腦知道跟隨臂每個關節的「中間」和「盡頭」在哪裏。", "spot-python.webp", `<div class="uses">${usesF()}</div>`)}
+        <div class="grid">
+          <div class="col">
+            <div class="panel"><h2><span class="step-no">1</span>複製這句指令</h2>${term("calF")}${copyBtn("calF", "複製第 2 步指令")}
+              <p class="hint">黃色螢光筆的地方，就是你們的資料，已經自動填好。複製出來是一整行。</p></div>
+            <div class="panel"><h2><span class="step-no">2</span>貼上之後這樣做</h2>${todo([PASTE,
+              ["把跟隨臂擺到「中間位置」", "每個關節大約在一半的地方，然後指令格留空，按「送出」。"],
+              ["每個關節慢慢轉到兩邊盡頭", "底座、肩、肘、手腕轉、手腕彎、夾爪，全部都要。"],
+              ["全部轉完，按「送出」", "畫面出現 MIN / MAX 數字，就完成了！"]])}</div>
+          </div>
+          <div class="col">
+            ${sticky("小知識：馬達會數數字", ["機械臂每個關節裏面都有一個<em>馬達</em>。馬達轉一圈，會數 <em>0 至 4095</em>，一共 4096 個數字。", "校準就是告訴電腦：哪個數字是<em>中間</em>，哪個是<em>盡頭</em>。就像活動一的蒙眼遊戲：先知道起點，才可以準確地指揮！"])}
+            ${alertBox("慢慢轉，不要大力", "轉到盡頭有阻力就停，不要硬扭。夾爪要開到最大、合到最小。")}
+            ${trouble(["畫面問要不要用舊的校準檔：打 <code>c</code> 再按「送出」= 重新校準；直接按「送出」= 用舊的。", "<code>could not open port</code>：COM 打錯，或者另一個程式在用手臂。先按「停止」，回第 1 步檢查 COM。", "畫面問 <code>press ENTER</code>：指令格留空，直接按「送出」。", STOP])}
+          </div>
+        </div>
+      </section>`;
+    },
+    calL() {
+      return `<section class="page">
+        ${intro("STEP 03 · CALIBRATE", "校準示教臂", "做法和第 2 步一樣，今次換示教臂。", "spot-python.webp", `<div class="uses">${usesL()}</div>`, "flip")}
+        <div class="grid">
+          <div class="col">
+            <div class="panel"><h2><span class="step-no">1</span>複製這句指令</h2>${term("calL")}${copyBtn("calL", "複製第 3 步指令")}
+              <p class="hint">留意：今次是 <mark>teleop</mark>，不是 robot。小幫手已經幫你換好。</p></div>
+            <div class="panel"><h2><span class="step-no">2</span>貼上之後這樣做</h2>${todo([PASTE,
+              ["把示教臂擺到「中間位置」", "指令格留空，按「送出」。"],
+              ["每個關節慢慢轉到兩邊盡頭", "和剛才校準跟隨臂一樣。"],
+              ["全部轉完，按「送出」", "兩支手臂都校準好了！"]])}</div>
+          </div>
+          <div class="col">
+            ${sticky("小知識：兩支手臂是雙胞胎", ["示教臂和跟隨臂<em>幾乎一模一樣</em>，都有 6 個馬達！", "分別是：示教臂的馬達<em>不出力</em>，只負責「讀」你的動作；跟隨臂的馬達會<em>出力</em>，把動作做出來。"])}
+            ${trouble(["跟隨臂和示教臂的 ID 不可以調亂：ID 打錯，就會用了另一支手臂的校準檔。", "<code>could not open port</code>：檢查示教臂的 COM，和跟隨臂的一定不同。", STOP])}
+          </div>
+        </div>
+      </section>`;
+    },
+    teleop() {
+      return `<section class="page">
+        ${intro("STEP 04 · TELEOPERATE", "示教臂帶動跟隨臂", "你移動示教臂，跟隨臂就會即時跟着做 —— 你就是機械臂的指揮官！", "spot-drive.webp", `<div class="uses">${usesF()}${usesL()}</div>`)}
+        <div class="grid">
+          <div class="col">
+            <div class="panel"><h2><span class="step-no">1</span>複製這句指令</h2>${term("teleop")}${copyBtn("teleop", "複製第 4 步指令")}
+              <p class="hint">這句要用兩支手臂，所以有 <mark>4 個</mark>螢光筆位置：2 個 COM、2 個 ID。</p></div>
+            <div class="panel"><h2><span class="step-no">2</span>貼上之後這樣做</h2>${todo([
+              ["先清空跟隨臂旁邊", "桌上只放今天要用的積木。安全員站好位置。"], PASTE,
+              ["慢慢移動示教臂", "跟隨臂會跟着動。試試夾起一粒積木！"],
+              ["完成後按右上角紅色「停止」", "再換下一位同學做操作員。"]])}</div>
+          </div>
+          <div class="col">
+            ${alertBox("開始前：清空位置！", "跟隨臂會突然動起來。手和臉不要進入它可以伸到的地方，安全員準備好按「停止」。")}
+            ${sticky("小知識：一秒讀很多次", ["電腦<em>每秒讀很多次</em>示教臂的位置，再叫跟隨臂轉到同一個位置。", "因為讀得很快，所以看起來好像<em>即時</em>跟着你動。慢慢移動，跟隨臂就會跟得更準！"])}
+            ${trouble(["跟隨臂不動：檢查跟隨臂的電源（12 V）有沒有開。", "動得很奇怪：ID 可能打錯了，回第 1 步檢查貼紙。", "有怪聲、很熱或撞到東西：立即按「停止」，關電源，舉手找老師。"])}
+          </div>
+        </div>
+      </section>`;
+    },
+    record() {
+      return `<section class="page">
+        ${intro("STEP 05 · RECORD", "錄下你的示範", "用示教臂示範夾積木，電腦會把動作記下來。", "spot-blocks.webp", `<div class="uses">${usesF()}${usesL()}</div>`)}
+        <div class="grid">
+          <div class="col">
+            <div class="panel"><h2><span class="step-no">1</span>今次錄哪一個 Level？</h2>
+              <div class="seg row" role="group" aria-label="Level">${LEVELS.map((l) => `<button type="button" data-level="${l.n}" aria-pressed="${S.level === l.n}">Level ${l.n} ${l.name}<small>${l.sub}</small></button>`).join("")}</div>
+              <div class="name-row"><span>名字：</span><code id="ds-name">${esc(dataset())}</code><button type="button" class="btn" data-ver="1">畫面說 already exists？換新名字</button></div>
+            </div>
+            <div class="panel"><h2><span class="step-no">2</span>複製這句指令</h2>${term("record")}${copyBtn("record", "複製第 5 步指令")}
+              <p class="hint">會錄 <mark>${S.eps} 次</mark>，每次 <mark>${S.secs} 秒</mark>，中間有 ${S.reset} 秒把積木放回原位。只儲存在這部電腦，不會上載。</p></div>
+            <div class="panel"><h2><span class="step-no">3</span>貼上之後這樣做</h2>${todo([PASTE,
+              ["畫面開始倒數，就用示教臂示範", `每次 ${S.secs} 秒，例如夾起積木放進盤裏。`],
+              ["時間到：把積木放回原位", `有 ${S.reset} 秒休息，準備下一次。`],
+              [`錄完 ${S.eps} 次，會自己停`, "記住上面的名字，第 6 步要用。"]])}</div>
+          </div>
+          <div class="col">
+            ${sticky("小知識：錄的不是影片！", ["電腦記下的是每一刻 <em>6 個馬達的位置數字</em>，一秒記很多次。", "第 4、5 堂，<em>AI 就是看這些數字</em>，學你怎樣夾積木。所以你示範得越整齊，AI 學得越好！"])}
+            ${alertBox("每次示範都要清空位置", "安全員看住跟隨臂；有危險就按「停止」。")}
+            ${trouble(["<code>already exists</code>：這個名字已經用過，按上面「換新名字」，再複製一次。", "錄到一半想停：按「停止」，再用「換新名字」重新錄。", STOP])}
+            <details class="trouble"><summary>老師設定（一般不用改）</summary>
+              <div class="settings">
+                <label>錄幾多次<input type="number" min="1" max="10" data-num="eps" value="${S.eps}"></label>
+                <label>每次秒數<input type="number" min="5" max="120" data-num="secs" value="${S.secs}"></label>
+                <label>休息秒數<input type="number" min="0" max="60" data-num="reset" value="${S.reset}"></label>
+                <label>名字號碼<input type="number" min="1" max="99" data-num="ver" value="${S.ver}"></label>
+              </div></details>
+          </div>
+        </div>
+      </section>`;
+    },
+    replay() {
+      const eps = Array.from({ length: Math.max(1, Math.min(S.eps, 10)) }, (_, i) => i);
+      if (S.ep >= eps.length) S.ep = 0;
+      return `<section class="page">
+        ${intro("STEP 06 · REPLAY", "重播：跟隨臂自己動！", "跟隨臂會把你剛才錄下的動作，自己再做一次。", "riso-drive.webp", `<div class="uses">${usesF()}</div>`, "wide")}
+        <div class="grid">
+          <div class="col">
+            <div class="panel"><h2><span class="step-no">1</span>重播第幾次？</h2>
+              <div class="seg row" role="group" aria-label="重播第幾次">${eps.map((i) => `<button type="button" data-ep="${i}" aria-pressed="${S.ep === i}">第 ${i + 1} 次<small>episode=${i}</small></button>`).join("")}</div>
+              <p class="hint">名字要和第 5 步一樣：<mark>${esc(dataset())}</mark>。電腦由 0 開始數，所以 episode=0 是第 1 次。</p>
+            </div>
+            <div class="panel"><h2><span class="step-no">2</span>複製這句指令</h2>${term("replay")}${copyBtn("replay", "複製第 6 步指令")}
+              <p class="hint">這次只要跟隨臂的 COM 和 ID，因為示教臂不用動。</p></div>
+            <div class="panel"><h2><span class="step-no">3</span>貼上之後這樣做</h2>${todo([
+              ["把積木放回錄製時的位置", "跟隨臂會去同一個地方夾。"], PASTE,
+              ["雙手離開，看着跟隨臂", "它重做得準不準？和你示範的有甚麼不同？"]])}</div>
+          </div>
+          <div class="col">
+            ${alertBox("跟隨臂會自己動！", "開始前清空位置，手和臉不要靠近；安全員準備好按「停止」。")}
+            ${sticky("小知識：它還沒有「眼睛」", ["重播時，跟隨臂只是把錄下的<em>數字一個一個照做</em>。", "積木不在原位，它也不會知道 —— 因為它今天還<em>沒有眼睛</em>！第 2 堂，我們會用鏡頭教它「看見」。"])}
+            ${trouble(["<code>not found</code> 或找不到數據：名字要和第 5 步一樣，看看號碼有沒有改過。", "選了第 2 次但只錄了 1 次：改揀「第 1 次」。", STOP])}
+          </div>
+        </div>
+      </section>`;
+    },
+    finish() {
+      const list = PAGES.slice(1, 6).map((p) => `<li class="${S.done[p.key] ? "done" : ""}">${ic(S.done[p.key] ? "circlecheck" : "circle")}${p.title}</li>`).join("");
+      return `<section class="page finish">
+        <span class="kicker">MISSION COMPLETE</span><br>
+        <h1>你們指揮了機械臂！${swoosh}</h1>
+        <p class="lead" style="margin-inline:auto">校準、示教、錄製、重播 —— 全部都是用指令做到的。</p>
+        <figure class="print wide"><img src="assets/riso-done.webp" alt=""></figure>
+        <ul class="checks">${list}</ul>
+        <div class="next-up">
+          ${alertBox("下一個活動：用 GUI 做同一件事", "GUI 的按鈕背後，就是剛才那幾句指令。去「校準與訓練」頁試試看！", true)}
+          ${alertBox("然後：夾積木挑戰", "Level 1 夾積木 → Level 2 白左橙右 → Level 3 白橙高塔。用第 4 步的指令就可以開始！", true)}
+        </div>
+        <div class="next-up" style="grid-template-columns:1fr">
+          <details class="trouble"><summary>老師用：加鏡頭的錄製指令（第 4 堂收集數據）</summary>
+            <div class="settings" style="grid-template-columns:repeat(4,1fr)"><label>鏡頭編號<input type="number" min="0" max="9" data-num="cam" value="${S.cam}"></label></div>
+            <div style="margin-top:12px">${term("cam", "GUI「終端輸出」· 老師用")}${copyBtn("cam", "複製加鏡頭指令", false)}</div>
+            <p class="hint">看不到畫面，就把鏡頭編號改成另一個數字（0、1、2…）。</p>
+          </details>
+          <div class="copy-row" style="justify-content:center"><button type="button" class="btn" id="reset-all">換另一組：清除全部資料</button></div>
+        </div>
+      </section>`;
+    },
+  };
 
-  function card(s, d) {
-    const b = build(s.parts, d);
-    const changeTag = s.n === 1 ? "tag" : "tag change";
-    const need = b.missing.length ? `<span class="need">先填：${b.missing.join("、")}</span>` : "";
-    return `<section class="step" id="step${s.n}">
-      <div class="step-head"><span class="num">${s.n}</span><h3>${esc(s.title)}</h3><span class="${changeTag}">${esc(s.tag)}</span></div>
-      <pre>${b.html}</pre>
-      <div class="actions"><button type="button" data-copy="${encodeURIComponent(b.text)}" ${b.missing.length ? "disabled" : ""}>複製第 ${s.n} 步</button>${need}</div>
-      <p class="note${s.warn ? " warn" : ""}">${esc(s.note)}</p>
-    </section>`;
-  }
-
-  function render() {
-    const d = read();
-    for (const k of ["fid", "fcom", "lid", "lcom", "group"]) {
-      const el = $(k), msg = d.errs[k];
-      $(k + "-err").textContent = msg;
-      el.classList.toggle("bad", !!msg);
-      el.classList.toggle("ok", !msg && !!el.value.trim());
-    }
-    $("steps").innerHTML = steps(d).map((s) => card(s, d)).join("");
-    const cam = [
-      "python -m lerobot.record --robot.type=so101_follower --robot.port=", ["fcom", d.fcom], " --robot.id=", ["fid", d.fid],
-      ` --robot.cameras="{front: {type: opencv, index_or_path: ${d.cam}, width: 640, height: 480, fps: 30}}"`,
-      " --teleop.type=so101_leader --teleop.port=", ["lcom", d.lcom], " --teleop.id=", ["lid", d.lid],
-      " --display_data=true --dataset.repo_id=", ["group", `local/${d.group || "group1"}_cam${d.ver > 1 ? d.ver : ""}`],
-      ` --dataset.single_task=${d.task} --dataset.num_episodes=${d.eps} --dataset.push_to_hub=false`,
-    ];
-    $("teacher").innerHTML = card({ n: 7, title: "加鏡頭錄製", tag: "老師用", parts: cam, note: "看不到畫面就把鏡頭編號改成另一個數字（0、1、2…）。" }, d);
-    const store = {};
-    KEYS.forEach((k) => (store[k] = $(k).value));
-    localStorage.setItem(STORE, JSON.stringify(store));
-  }
-
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; }
-    catch (e) {
-      const t = document.createElement("textarea");
-      t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
-      document.body.appendChild(t); t.select();
-      const ok = document.execCommand("copy"); t.remove(); return ok;
-    }
-  }
-
-  document.addEventListener("click", async (ev) => {
-    const btn = ev.target.closest("button[data-copy]");
-    if (!btn) return;
-    const ok = await copy(decodeURIComponent(btn.dataset.copy));
-    const old = btn.textContent;
-    btn.textContent = ok ? "已複製！去 GUI 貼上" : "複製不到，請自己選取";
-    btn.classList.add("done");
-    setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 2200);
-  });
-
-  document.addEventListener("input", (ev) => { if (KEYS.includes(ev.target.id)) render(); });
-  document.addEventListener("change", (ev) => { if (KEYS.includes(ev.target.id)) render(); });
-  // group: force lowercase as students type
-  $("group").addEventListener("input", (e) => { const v = e.target.value.toLowerCase().replace(/\s/g, ""); if (v !== e.target.value) { e.target.value = v; render(); } });
-  $("clear").addEventListener("click", () => {
-    if (!confirm("清除全部資料？")) return;
-    ["fid", "fcom", "lid", "lcom", "group"].forEach((k) => ($(k).value = ""));
+  /* ---------- router ---------- */
+  let cur = 0;
+  function go(i, focus = true) {
+    i = Math.max(0, Math.min(PAGES.length - 1, i | 0));
+    if (PAGES[i].needs && !ready()) i = 0;
+    cur = i;
+    if (location.hash !== "#" + PAGES[i].key) history.replaceState(null, "", "#" + PAGES[i].key);
     render();
+    if (focus) { window.scrollTo(0, 0); document.getElementById("view").focus({ preventScroll: true }); }
+  }
+  function render() {
+    const p = PAGES[cur];
+    document.getElementById("view").innerHTML = VIEW[p.key]();
+    document.title = `${p.title} · 指令小幫手`;
+    document.getElementById("crumb-title").textContent = p.title;
+    document.getElementById("page-pill").textContent = `第 ${cur + 1} 頁 / 共 ${PAGES.length} 頁`;
+    const ok = ready();
+    document.getElementById("arm-pill").innerHTML = ok ? `<i></i>跟隨臂 ${esc(F().com)} · 示教臂 ${esc(L().com)}` : "未填資料";
+    document.getElementById("nav").innerHTML = PAGES.map((q, i) =>
+      `<li><button type="button" class="nav-item${S.done[q.key] ? " done" : ""}" data-go="${i}" ${i === cur ? 'aria-current="step"' : ""} ${q.needs && !ok ? "disabled" : ""}><span class="nav-num">${S.done[q.key] ? "✓" : i + 1}</span>${q.nav}</button></li>`).join("");
+    document.getElementById("dots").innerHTML = PAGES.map((q, i) => `<span class="${i === cur ? "on" : S.done[q.key] ? "done" : ""}"></span>`).join("");
+    const prev = cur > 0 ? `<button type="button" class="btn" data-go="${cur - 1}">${ic("left")}上一步</button>` : "<span></span>";
+    const next = cur > 0 && cur < PAGES.length - 1 ? `<button type="button" class="btn primary" data-go="${cur + 1}">下一步：${PAGES[cur + 1].nav}${ic("right")}</button>` : "<span></span>";
+    document.getElementById("pager").innerHTML = prev + next;
+    if (p.key === "data") check();
+  }
+
+  /* data page: live validation without re-rendering the inputs */
+  function check() {
+    const e = errs();
+    for (const k of ["fid", "fcom", "lid", "lcom"]) {
+      const touched = !!String(S[k]).trim();
+      const msg = touched ? e[k] : "";
+      document.getElementById("err-" + k).textContent = msg === "要填" ? "" : msg;
+      document.getElementById("box-" + k).classList.toggle("bad", !!msg && msg !== "要填");
+      document.getElementById("box-" + k).classList.toggle("good", touched && !e[k]);
+    }
+    const NAME = { fid: "跟隨臂 ID", fcom: "跟隨臂 COM", lid: "示教臂 ID", lcom: "示教臂 COM" };
+    const miss = Object.keys(NAME).filter((k) => e[k]).map((k) => NAME[k]);
+    const need = document.getElementById("need");
+    need.textContent = miss.length ? "還差：" + miss.join("、") : "全部填好了！";
+    need.classList.toggle("ok", !miss.length);
+    document.getElementById("go-next").disabled = !!miss.length;
+    const ok = !miss.length;
+    document.querySelectorAll(".nav-item").forEach((b, i) => { if (PAGES[i].needs) b.disabled = !ok; });
+    document.getElementById("arm-pill").innerHTML = ok ? `<i></i>跟隨臂 ${esc(F().com)} · 示教臂 ${esc(L().com)}` : "未填資料";
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const t = document.createElement("textarea");
+      t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      t.remove(); return ok;
+    }
+  }
+
+  let armedReset = null;
+  document.addEventListener("click", async (ev) => {
+    const t = ev.target.closest("button, [data-go], #arm-pill");
+    if (!t) return;
+    if (t.id === "arm-pill") return go(0);
+    if (t.dataset.go !== undefined) return go(+t.dataset.go);
+    if (t.id === "go-next") return go(1);
+    if (t.dataset.copy) {
+      const key = t.dataset.copy;
+      const ok = await copyText(asText(CMD[key]()));
+      const span = t.querySelector("span");
+      const old = span.textContent;
+      if (ok) {
+        const page = PAGES.find((p) => p.key === key);
+        if (page) { S.done[key] = true; save(); }
+        t.classList.add("ok"); span.textContent = "已複製！去 GUI 貼上";
+        const st = document.getElementById("stamp-" + key); if (st) st.classList.add("show");
+        document.querySelectorAll(".nav-item").forEach((b, i) => { if (S.done[PAGES[i].key]) { b.classList.add("done"); b.querySelector(".nav-num").textContent = "✓"; } });
+      } else { span.textContent = "複製不到，請自己選取指令"; }
+      setTimeout(() => { t.classList.remove("ok"); span.textContent = old; const st = document.getElementById("stamp-" + key); if (st) st.classList.remove("show"); }, 2600);
+      return;
+    }
+    if (t.dataset.level) { S.level = +t.dataset.level; save(); return render(); }
+    if (t.dataset.ep !== undefined) { S.ep = +t.dataset.ep; save(); return render(); }
+    if (t.dataset.ver) { S.ver = Math.min(99, S.ver + 1); delete S.done.record; delete S.done.replay; save(); return render(); }
+    if (t.id === "reset-all") {
+      if (armedReset) { clearTimeout(armedReset); armedReset = null; Object.assign(S, JSON.parse(JSON.stringify(DEF))); save(); return go(0); }
+      t.textContent = "真的要清除？再按一次確認"; t.classList.add("primary");
+      armedReset = setTimeout(() => { armedReset = null; t.textContent = "換另一組：清除全部資料"; t.classList.remove("primary"); }, 3000);
+    }
   });
-  render();
+  document.addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (["fid", "lid"].includes(el.id)) { S[el.id] = el.value.replace(/\s+/g, ""); if (S[el.id] !== el.value) el.value = S[el.id]; save(); check(); }
+    if (["fcom", "lcom"].includes(el.id)) {
+      const v = el.value.trim();
+      if (/^com/i.test(v)) el.value = v.slice(3);
+      S[el.id] = el.value.trim(); save(); check();
+    }
+    if (el.dataset.num) {
+      const lim = { eps: [1, 10], secs: [5, 120], reset: [0, 60], ver: [1, 99], cam: [0, 9] }[el.dataset.num];
+      const n = Math.round(+el.value);
+      if (el.value !== "" && Number.isFinite(n)) {
+        S[el.dataset.num] = Math.max(lim[0], Math.min(lim[1], n)); save();
+        const key = el.dataset.num === "cam" ? "cam" : "record";
+        const pre = document.getElementById("pre-" + key); if (pre) pre.innerHTML = asHtml(CMD[key]());
+        const ds = document.getElementById("ds-name"); if (ds) ds.textContent = dataset();
+      }
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target.matches("#fid, #fcom, #lid, #lcom") && ready()) go(1);
+    if (ev.key === "Enter" && ev.target.id === "arm-pill") go(0);
+  });
+  window.addEventListener("hashchange", () => { const i = PAGES.findIndex((p) => "#" + p.key === location.hash); if (i >= 0 && i !== cur) go(i); });
+
+  const start = PAGES.findIndex((p) => "#" + p.key === location.hash);
+  go(start >= 0 ? start : 0, false);
 })();
 </script>
 </body>
